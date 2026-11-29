@@ -36,7 +36,7 @@ const defaultSettings = [
       },
       {
         "help": "Lower number is slower, but better usually results",
-        "value": 1,
+        "value": 6,
         "max": 16,
         "min": 1,
         "label": "Concurrent requests",

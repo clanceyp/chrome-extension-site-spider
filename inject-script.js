@@ -42,6 +42,7 @@
         const links = document.querySelectorAll("a[href]");
         let siteSpiderResultsElement;
         const linksArray = [];
+        const linkMarks = [];
         const getLinkLabel = (el) => {
             if ( el.getAttribute("aria-label") ) {
                 return el.getAttribute("aria-label");
@@ -140,7 +141,18 @@
                 ? "One search term per line. Leave empty to only validate the page links."
                 : `Content search needs request type GET (currently <strong>${ settings.requestType }</strong>), only the page links will be validated.`;
             return `<header class="m-null py-medium">
-        <h2 class="m-null txt-c p-null">Site Spider</h2>
+        <h2 class="m-null txt-c p-null">
+            Site Spider
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" preserveAspectRatio="none" viewBox="0 0 490 490">
+                <path fill="none" stroke="#aaaaaa" stroke-width="36" 
+                    stroke-linecap="round" d="m280,278a153,153 0 1,0-2,2l170,170m-91-117 110,110-26,26-110-110"/>
+            </svg>
+        </h2>
+        <div class="m-null p-medium txt-c">
+            Links total ${ linksArray.length }. 
+            Checked 0. 
+            Method <span>${ settings.requestType }</span>.
+        </div>
     </header>
     <form class="spider-search mx-medium" data-spider-search>
         <label for="site-spider-search-terms" class="spider-label">Content to find</label>
@@ -151,9 +163,17 @@
         }
         function startSearch() {
             const searchInput = siteSpiderResultsElement.querySelector("#site-spider-search-terms");
-            settings.searchTerms = isGetRequest ? splitLines(searchInput.value) : [];
+            if (isGetRequest) {
+                const searchTerms = splitLines(searchInput.value);
+                if (searchTerms.join("\n") !== settings.searchTerms.join("\n")) {
+                    saveSearchTerms(searchTerms, settings);
+                }
+                settings.searchTerms = searchTerms;
+            } else {
+                settings.searchTerms = [];
+            }
             isContentSearch = isGetRequest && settings.searchTerms.length > 0;
-            populateLinksArray();
+            markLinks();
             validateAllLinks();
         }
         function setSiteSpiderResults() {
@@ -190,9 +210,6 @@
                 } catch (e) {
                     return { url: null, valid: false, message: "not-valid-url" };
                 }
-                if (linksArray.find( link => link.href === href)) {
-                    return { url: null, valid: false, message: "duplicate"  }; // ignore duplicates
-                }
                 if (settings.ignoreList.some( ignore => href.includes(ignore) )) {
                     return { url: null, valid: false, message: "ignore-list"  }; // ignore if match in ignore list is found
                 }
@@ -216,9 +233,15 @@
 
             links.forEach( (link, i) => {
                 const href = settings.ignoreHash ? link.href.split("#")[0] : link.href;
+                // duplicate URLs are only fetched once, but every matching element gets the result
+                const existing = linksArray.find( item => item.href === href );
+                if (existing) {
+                    existing.elements.push(link);
+                    linkMarks.push({ element: link, message: "" });
+                    return;
+                }
                 const ops = testLink(href);
                 if (  ops.valid && !isLimit(count) ) {
-                    link.setAttribute("data-spider-status", "0");
                     linksArray.push({
                         label: getLinkLabel( link ),
                         href,
@@ -227,14 +250,19 @@
                         contentMatch: 0,
                         validated: false,
                         sort: 0,
-                        element: link
+                        elements: [link]
                     })
                     count = count + 1;
                 }
-                const statusMessage = ops.message || "";
-                link.setAttribute("data-spider-status", statusMessage);
-                if (statusMessage) {
-                    setSpiderTitle(link, statusMessage);
+                linkMarks.push({ element: link, message: ops.message || "" });
+            });
+        }
+        // page links are only marked once the user starts the search, so opening the panel leaves the page untouched
+        function markLinks() {
+            linkMarks.forEach(({ element, message }) => {
+                element.setAttribute("data-spider-status", message);
+                if (message) {
+                    setSpiderTitle(element, message);
                 }
             });
         }
@@ -270,11 +298,11 @@
             </tbody>
         </table>
     </main>
-    <footer>
+    ${ isContentSearch ? `<footer>
         <div class="m-null p-medium txt-c">
-            <span class="status--200 content-match--true p-vsmall">Content Match: true</span>
+            <span class="status--200 content-match--false p-vsmall" data-content-found>Content found: false</span>
         </div>
-    </footer>
+    </footer>` : "" }
     `;
         }
         function updateValidatedCount() {
@@ -282,9 +310,17 @@
             siteSpiderResultsElement
                 .querySelectorAll("[data-validated]")
                 .forEach( el => el.textContent = validatedLinksCount );
+            const contentMatchCount = linksArray.filter(el => !!el.contentMatch).length;
             siteSpiderResultsElement
                 .querySelectorAll("[data-content-match]")
-                .forEach( el => el.textContent = linksArray.filter(el => !!el.contentMatch).length );
+                .forEach( el => el.textContent = contentMatchCount );
+            const contentFound = siteSpiderResultsElement.querySelector("[data-content-found]");
+            if (contentFound) {
+                const found = contentMatchCount > 0;
+                contentFound.textContent = `Content found: ${ found }`;
+                contentFound.classList.toggle("content-match--true", found);
+                contentFound.classList.toggle("content-match--false", !found);
+            }
         }
         function validationChange(link = null) {
             if ( link ) {
@@ -315,10 +351,12 @@
                             return;
                         }
                         link.status = response.status;
-                        link.element.setAttribute("data-spider-status", link.status);
-                        if (link.status !== 200) {
-                            setSpiderTitle(link.element, link.status);
-                        }
+                        link.elements.forEach(element => {
+                            element.setAttribute("data-spider-status", link.status);
+                            if (link.status !== 200) {
+                                setSpiderTitle(element, link.status);
+                            }
+                        });
                         return response.text();
                     }).then(text => {
                         if (!isActive()) {
@@ -332,7 +370,7 @@
                         }
                         link.sort = link.contentMatch ? 600 : link.status;
                         if (link.contentMatch) {
-                            link.element.setAttribute("data-spider-match", "true");
+                            link.elements.forEach(element => element.setAttribute("data-spider-match", "true"));
                         }
                         validationChange(link);
                         validateLink();
@@ -340,8 +378,10 @@
                 } catch (error) {
                     // TypeError: Failed to fetch
                     link.status = "NaN";
-                    link.element.setAttribute("data-spider-status", link.status);
-                    setSpiderTitle(link.element, link.status);
+                    link.elements.forEach(element => {
+                        element.setAttribute("data-spider-status", link.status);
+                        setSpiderTitle(element, link.status);
+                    });
                     console.error(error)
                     validationChange();
                     await validateLink();
@@ -363,6 +403,7 @@
             }, 10);
         }
 
+        populateLinksArray();
         setSiteSpiderResults();
     }
 
@@ -372,7 +413,7 @@
 
     // Default settings fallback
     const defaultSettings = {
-        concurrentRequests: 1,
+        concurrentRequests: 6,
         requestType: "GET",
         ignoreList: ["logout"],
         searchTerms: [],
@@ -402,6 +443,43 @@
         } catch (error) {
             console.error("Site Spider: Error parsing settings, using defaults", error);
             return defaultSettings;
+        }
+    }
+
+    // persist search terms edited in the panel, keeping the item order the options page relies on
+    async function saveSearchTerms(searchTerms, settings) {
+        const value = searchTerms.join("\n");
+        try {
+            const result = await chrome.storage.local.get(["settings"]);
+            let sections;
+            try {
+                sections = JSON.parse(result.settings);
+            } catch (e) {
+                sections = null;
+            }
+            const data = sections?.[0]?.data;
+            const item = Array.isArray(data) && data.find(item => (item.key || item.name) === "searchTerms");
+            if (item) {
+                item.value = value;
+            } else if (Array.isArray(data)) {
+                data.push({ key: "searchTerms", value });
+            } else {
+                // nothing usable stored, write the current settings in the options page format and order
+                sections = [{
+                    title: "Extension Settings",
+                    id: "section-0",
+                    data: [
+                        { key: "preferredRequestType", value: settings.requestType },
+                        { key: "searchTerms", value },
+                        { key: "ignoreList", value: settings.ignoreList.join("\n") },
+                        { key: "concurrentRequests", value: String(settings.concurrentRequests) },
+                        { key: "ignoreHash", value: String(settings.ignoreHash) }
+                    ]
+                }];
+            }
+            await chrome.storage.local.set({ settings: JSON.stringify(sections) });
+        } catch (error) {
+            console.error("Site Spider: Error saving search terms", error);
         }
     }
 
