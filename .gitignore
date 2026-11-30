@@ -2,3 +2,5 @@
 archive/
 dist/
 .DS_Store
+*.zip
+.devin/
