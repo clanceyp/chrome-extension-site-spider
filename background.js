@@ -63,6 +63,15 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     }
 });
 
+// add the version to the action title, titles set via setTitle reset on browser restart so also run on startup
+function setActionTitle() {
+    const { version, action } = chrome.runtime.getManifest();
+    chrome.action.setTitle({ title: `${ action.default_title } v${ version }` });
+}
+
+chrome.runtime.onInstalled.addListener(setActionTitle);
+chrome.runtime.onStartup.addListener(setActionTitle);
+
 function run(currentTab) {
     chrome.scripting.executeScript({
         files : [ "inject-script.js" ],
