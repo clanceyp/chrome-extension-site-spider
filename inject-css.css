@@ -13,7 +13,8 @@ div[is="site-spider-div"] {
     cursor: default;
     display: block !important;
     /* font-family: sans-serif !important; inherit from the parent site */
-    font-size: .8rem !important;
+    font-size: 13px !important;
+    line-height: 18px !important;
     left: 20px;
     padding: 20px 0 10px 0 !important;
     position: fixed !important;
@@ -29,10 +30,10 @@ div[is="site-spider-div"] h2 {
     border: 0 none !important;
     color: inherit !important;
     cursor: move;
-    font-size: 2rem !important;
-    line-height: 2.5rem !important;
-    letter-spacing: 0.1rem !important;
-    min-height: 2.5rem !important;
+    font-size: 32px !important;
+    line-height: 40px !important;
+    letter-spacing: 2px !important;
+    min-height: 40px !important;
     position: relative;
 }
 div[is="site-spider-div"] h2 svg {
@@ -50,6 +51,54 @@ div[is="site-spider-div"] main {
     overflow-y: scroll !important;
     scrollbar-color: var(--spider-medium) var(--spider-dark-md) !important;
     scrollbar-width: thin !important;
+}
+/* search form */
+div[is="site-spider-div"] .spider-search {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 340px !important;
+}
+div[is="site-spider-div"] .spider-label {
+    color: inherit !important;
+    font-size: 13px !important;
+    line-height: 18px !important;
+}
+div[is="site-spider-div"] .spider-textarea {
+    background-color: var(--spider-dark-md) !important;
+    border: 1px solid var(--spider-medium) !important;
+    border-radius: 4px !important;
+    box-sizing: border-box !important;
+    color: white !important;
+    font-family: monospace !important;
+    font-size: 13px !important;
+    line-height: 18px !important;
+    padding: 8px !important;
+    resize: vertical !important;
+    width: 100% !important;
+}
+div[is="site-spider-div"] .spider-textarea:disabled {
+    opacity: 0.5;
+}
+div[is="site-spider-div"] .spider-help {
+    color: #aaaaaa !important;
+    font-size: 11px !important;
+    line-height: 16px !important;
+}
+div[is="site-spider-div"] .spider-button {
+    align-self: flex-end !important;
+    background-color: green !important;
+    border: 0 none !important;
+    border-radius: 4px !important;
+    color: white !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    line-height: 18px !important;
+    padding: 6px 20px !important;
+}
+div[is="site-spider-div"] .spider-button:hover,
+div[is="site-spider-div"] .spider-button:focus-visible {
+    background-color: #1a9c1a !important;
 }
 /* utils */
 div[is="site-spider-div"] .m-null {
@@ -97,10 +146,12 @@ div[is="site-spider-div"] .table {
 }
 div[is="site-spider-div"] td,
 div[is="site-spider-div"] th {
+    background-color: inherit !important;
     border: 0 none !important;
     color: white !important;
-    font-size: .8rem !important;
+    font-size: 13px !important;
     font-weight: normal !important;
+    line-height: 18px !important;
     margin: 0 !important;
     padding: 0 !important;
     text-align: left !important;
@@ -110,6 +161,7 @@ div[is="site-spider-div"] th * {
     color: white !important;
     font-size: inherit !important;
     font-weight: inherit !important;
+    line-height: inherit !important;
     text-decoration: none !important;
 }
 div[is="site-spider-div"] tr .block {
